@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Class Calendar</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
 </head>
 <body>
   <header>
@@ -12,6 +14,70 @@
   </header>
 
   <main>
+    <section aria-labelledby="add-class-heading">
+      <h2 id="add-class-heading">Add a class</h2>
+      <p>Enter a class that meets at the same time on your selected days.</p>
+      <form id="class-form" aria-describedby="form-help">
+        <p id="form-help" class="form-help">All fields are required except location. Select at least one meeting day.</p>
+
+        <div class="field">
+          <label for="class-name">Class name</label>
+          <input type="text" id="class-name" name="className" placeholder="Biology 101" required>
+        </div>
+
+        <fieldset>
+          <legend>Meeting days</legend>
+          <div class="day-options">
+            <label><input type="checkbox" name="days" value="monday"> Monday</label>
+            <label><input type="checkbox" name="days" value="tuesday"> Tuesday</label>
+            <label><input type="checkbox" name="days" value="wednesday"> Wednesday</label>
+            <label><input type="checkbox" name="days" value="thursday"> Thursday</label>
+            <label><input type="checkbox" name="days" value="friday"> Friday</label>
+            <label><input type="checkbox" name="days" value="saturday"> Saturday</label>
+            <label><input type="checkbox" name="days" value="sunday"> Sunday</label>
+          </div>
+        </fieldset>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="start-time">Start time</label>
+            <input type="time" id="start-time" name="startTime" required>
+          </div>
+          <div class="field">
+            <label for="end-time">End time</label>
+            <input type="time" id="end-time" name="endTime" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="semester-start">Semester start</label>
+            <input type="date" id="semester-start" name="semesterStart" required>
+          </div>
+          <div class="field">
+            <label for="semester-end">Semester end</label>
+            <input type="date" id="semester-end" name="semesterEnd" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="location">Location (optional)</label>
+          <input type="text" id="location" name="location" placeholder="Science Hall 204">
+        </div>
+
+        <p id="save-note" class="form-help">Classes added here are temporary and will disappear when you refresh the page.</p>
+        <button type="submit" disabled aria-describedby="save-note">Add class</button>
+        <p id="form-status" role="status" aria-live="polite"></p>
+        <noscript>Enable JavaScript to add classes.</noscript>
+      </form>
+    </section>
+
+    <section aria-labelledby="classes-heading">
+      <h2 id="classes-heading">Classes added this session</h2>
+      <p id="empty-classes">No classes added yet. Use the form above to add your first class.</p>
+      <ul id="class-list"></ul>
+    </section>
+
     <section aria-labelledby="calendar-heading">
       <h2 id="calendar-heading">Your schedule</h2>
       <div id="calendar">

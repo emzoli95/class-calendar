@@ -9,8 +9,8 @@
 </head>
 <body>
   <header>
-    <h1>My Class Calendar</h1>
-    <p>Organize classes and weekly schedule.</p>
+    <h1>Weekly - Class Calendar</h1>
+    <p>Organize your classes and your weekly schedule.</p>
   </header>
 
   <main>
@@ -65,23 +65,32 @@
           <input type="text" id="location" name="location" placeholder="Science Hall 204">
         </div>
 
-        <p id="save-note" class="form-help">Classes added here are temporary and will disappear when you refresh the page.</p>
+        <p id="save-note" class="form-help">Classes save automatically in this browser. Clearing site data removes them; they do not sync to other browsers or devices.</p>
         <button type="submit" disabled aria-describedby="save-note">Add class</button>
+        <p id="storage-status" class="form-help" role="alert"></p>
         <p id="form-status" role="status" aria-live="polite"></p>
         <noscript>Enable JavaScript to add classes.</noscript>
       </form>
     </section>
 
     <section aria-labelledby="classes-heading">
-      <h2 id="classes-heading">Classes added this session</h2>
+      <h2 id="classes-heading">Your classes</h2>
       <p id="empty-classes">No classes added yet. Use the form above to add your first class.</p>
       <ul id="class-list"></ul>
     </section>
 
     <section aria-labelledby="calendar-heading">
-      <h2 id="calendar-heading">Your schedule</h2>
-      <div id="calendar">
-        <p>Calendar will go here.</p>
+
+      <h2 id="calendar-heading">Weekly schedule</h2>
+      <div class="calendar-toolbar" role="group" aria-label="Choose a week">
+        <button type="button" id="previous-week">Previous week</button>
+        <button type="button" id="today-week">Today</button>
+        <button type="button" id="next-week">Next week</button>
+      </div>
+      <p id="week" role="status" aria-live="polite"></p>
+      <p class="form-help">Classes repeat on their meeting days during the semester. Times use your local schedule.</p>
+      <div class="calendar-scroll" tabindex="0" role="region" aria-label="Weekly calendar, Monday through Sunday">
+        <div id="calendar" class="calendar-grid"></div>
       </div>
     </section>
   </main>

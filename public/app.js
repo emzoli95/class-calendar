@@ -4,7 +4,6 @@ const fields = form.elements;
 const classList = document.querySelector('#class-list');
 const emptyMessage = document.querySelector('#empty-classes');
 const statusMessage = document.querySelector('#form-status');
-const storageMessage = document.querySelector('#storage-status');
 const calendar = document.querySelector('#calendar');
 const weekLabel = document.querySelector('#week');
 const dayInputs = [...form.querySelectorAll('input[name="days"]')];
@@ -13,12 +12,11 @@ const nextWeekButton = document.querySelector('#next-week');
 const todayButton = document.querySelector('#today-week');
 
 // 2. Planner data
+// Classes exist only while this page is open. Reloading starts an empty planner.
 const classes = [];
-const storageKey = 'class-calendar.classes.v1';
 const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const dayValues = dayNames.map((day) => day.toLowerCase());
 let displayedMonday = getMonday(new Date());
-let storageReadable = true;
 
 // 3. Read and validate the form
 function readClassForm() {
@@ -42,7 +40,9 @@ function clearValidationErrors() {
 
 function validateClassForm() {
   clearValidationErrors();
-  if (!fields.className.value.trim()) {
+  // each of these if statements is a different possible error 
+
+  if (!fields.className.value.trim()) { // gets field name, .trim removes whitespace
     fields.className.setCustomValidity('Enter a class name.');
   }
 
@@ -61,69 +61,12 @@ function validateClassForm() {
     fields.semesterEnd.setCustomValidity('Semester end must be on or after semester start.');
   }
 
-  // Includes the HTML required-field checks as well as our custom errors.
   return form.reportValidity();
 }
 
-// 4. Browser storage
-function isValidDate(value) {
-  if (typeof value !== 'string') return false;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  // Round-tripping rejects dates such as February 30.
-  return dateKey(parseLocalDate(value)) === value;
-}
-
-function isValidTime(value) {
-  if (typeof value !== 'string') return false;
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-}
-
-function isSavedClass(item) {
-  if (!item || typeof item !== 'object') return false;
-  if (typeof item.className !== 'string' || !item.className.trim()) return false;
-  if (typeof item.location !== 'string') return false;
-  if (!Array.isArray(item.days) || item.days.length === 0) return false;
-  if (!item.days.every((day) => dayValues.includes(day))) return false;
-  if (!isValidTime(item.startTime) || !isValidTime(item.endTime)) return false;
-  if (item.startTime >= item.endTime) return false;
-  if (!isValidDate(item.semesterStart) || !isValidDate(item.semesterEnd)) return false;
-  return item.semesterStart <= item.semesterEnd;
-}
-
-function loadClasses() {
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved === null) return;
-    const items = JSON.parse(saved);
-    if (!Array.isArray(items) || !items.every(isSavedClass)) {
-      throw new Error('Invalid saved class data');
-    }
-    for (const item of items) {
-      classes.push(item);
-    }
-  } catch {
-    // Preserve unreadable saved data instead of overwriting it with an empty list.
-    storageReadable = false;
-    storageMessage.textContent = 'Saved classes could not be loaded. New classes will only last until you refresh. Existing browser data has not been changed.';
-  }
-}
-
-function saveClasses() {
-  if (!storageReadable) return false;
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(classes));
-    storageMessage.textContent = '';
-    return true;
-  } catch {
-    storageMessage.textContent = 'Browser storage is unavailable or full. Your latest changes are not saved and may be lost when you refresh.';
-    return false;
-  }
-}
-
-// 5. Dates and meeting times
+// 4. Dates and meeting times
 function getMonday(date) {
   const monday = new Date(date);
-  // Local noon avoids midnight/daylight-saving changes shifting calendar dates.
   monday.setHours(12, 0, 0, 0);
   const weekday = monday.getDay(); // JavaScript counts Sunday as 0.
   let daysSinceMonday = weekday - 1;
@@ -148,7 +91,6 @@ function dateKey(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-  // YYYY-MM-DD strings can be compared in calendar order.
   return `${year}-${month}-${day}`;
 }
 
@@ -174,7 +116,6 @@ function getClassesForDate(date) {
 
 function findFirstMeeting(classInfo) {
   let date = parseLocalDate(classInfo.semesterStart);
-  // A repeating weekly schedule needs at most seven dates checked.
   for (let i = 0; i < 7; i++) {
     if (dateKey(date) > classInfo.semesterEnd) return null;
     if (classInfo.days.includes(getDayValue(date))) return date;
@@ -192,7 +133,7 @@ function formatTime(value) {
   return `${displayHour}:${String(minutes).padStart(2, '0')} ${period}`;
 }
 
-// 6. Display the class list and weekly calendar
+// 5. Display the class list and weekly calendar
 function createTextElement(tag, text) {
   const element = document.createElement(tag);
   // User-entered names and locations must remain text, not executable HTML.
@@ -275,16 +216,11 @@ function renderPlanner() {
   renderWeek();
 }
 
-// 7. User actions
-function showAddMessage(classInfo, saved, firstMeeting) {
+// 6. User actions
+function showAddMessage(classInfo, firstMeeting) {
   let classWord = 'classes';
   if (classes.length === 1) classWord = 'class';
   let message = `${classInfo.className} added. ${classes.length} ${classWord} in your planner.`;
-  if (saved) {
-    message += ' Saved in this browser.';
-  } else {
-    message += ' Not saved to browser storage.';
-  }
   if (firstMeeting) {
     message += ' Calendar opened to its first meeting week.';
   } else {
@@ -294,19 +230,18 @@ function showAddMessage(classInfo, saved, firstMeeting) {
 }
 
 function handleClassSubmit(event) {
-  event.preventDefault();
+  event.preventDefault(); // stops the browsers built in click handling
   statusMessage.textContent = '';
-  if (!validateClassForm()) return;
+  if (!validateClassForm()) return; //if the form is invalid, return and therefore don't submit anything
 
   const classInfo = readClassForm();
   classes.push(classInfo);
-  const saved = saveClasses();
   const firstMeeting = findFirstMeeting(classInfo);
   if (firstMeeting) displayedMonday = getMonday(firstMeeting);
 
   renderPlanner();
   form.reset();
-  showAddMessage(classInfo, saved, firstMeeting);
+  showAddMessage(classInfo, firstMeeting);
   fields.className.focus();
 }
 
@@ -325,15 +260,14 @@ function handleFormInput() {
   statusMessage.textContent = '';
 }
 
-// 8. Start the planner
+// 7. Start the planner
 // Run required-field validation in our submit handler alongside custom checks.
 form.noValidate = true;
 form.querySelector('button[type="submit"]').disabled = false;
 form.addEventListener('input', handleFormInput);
-form.addEventListener('submit', handleClassSubmit);
+form.addEventListener('submit', handleClassSubmit); // these event listeners say when "submit" is clicked, call the handleClassSubmit function
 previousWeekButton.addEventListener('click', () => changeWeek(-1));
 nextWeekButton.addEventListener('click', () => changeWeek(1));
 todayButton.addEventListener('click', showCurrentWeek);
 
-loadClasses();
 renderPlanner();
